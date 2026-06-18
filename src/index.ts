@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import placeRoutes from './routes/placeRoutes.js';
 import favoriteRoutes from './routes/favoriteRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import redisClient from './config/redis.js';
 
 dotenv.config();
 
@@ -22,6 +23,17 @@ app.get('/', (req: Request, res: Response) => {
   res.json({ message: 'Hello World from cari-makan-api!' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-});
+const startServer = async () => {
+  try {
+    await redisClient.connect();
+  } catch (err) {
+    console.error('Failed to connect to Redis, continuing server startup:', err);
+  }
+
+  app.listen(PORT, () => {
+    console.log(`Server is running on http://localhost:${PORT}`);
+  });
+};
+
+startServer();
+
