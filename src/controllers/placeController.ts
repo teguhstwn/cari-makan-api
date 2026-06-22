@@ -216,13 +216,13 @@ export const getRecommendedPlaces = async (req: Request, res: Response) => {
 
 export const searchPlaces = async (req: Request, res: Response) => {
   try {
-    const { lat, lng, type, radius } = req.query;
+    const { query, lat, lng, type, radius } = req.query;
 
-    if (!lat || !lng || !type) {
-      return errorResponse(res, 'Latitude (lat), Longitude (lng), and Type (type) are required', 400);
+    if (!query) {
+      return errorResponse(res, 'Query (query) is required', 400);
     }
 
-    if (type !== 'food' && type !== 'drink') {
+    if (type && type !== 'food' && type !== 'drink') {
       return errorResponse(res, 'Type must be either "food" or "drink"', 400);
     }
 
@@ -231,29 +231,31 @@ export const searchPlaces = async (req: Request, res: Response) => {
       return errorResponse(res, 'Google API Key is not configured on the server', 500);
     }
 
-    let includedTypes: string[] = [];
-    if (type === 'food') {
-      includedTypes = ['restaurant', 'fast_food_restaurant', 'meal_delivery', 'meal_takeaway'];
-    } else {
-      includedTypes = ['cafe', 'coffee_shop', 'bar'];
+    const requestBody: any = {
+      textQuery: query as string,
+      maxResultCount: 20,
+    };
+
+    if (lat && lng) {
+      requestBody.locationBias = {
+        circle: {
+          center: {
+            latitude: parseFloat(lat as string),
+            longitude: parseFloat(lng as string),
+          },
+          radius: parseInt(radius as string) || 1500,
+        },
+      };
     }
 
-    const googleUrl = 'https://places.googleapis.com/v1/places:searchNearby';
+    if (type) {
+      requestBody.includedType = type === 'food' ? 'restaurant' : 'cafe';
+    }
+
+    const googleUrl = 'https://places.googleapis.com/v1/places:searchText';
     const response = await axios.post(
       googleUrl,
-      {
-        includedTypes,
-        maxResultCount: 20,
-        locationRestriction: {
-          circle: {
-            center: {
-              latitude: parseFloat(lat as string),
-              longitude: parseFloat(lng as string),
-            },
-            radius: parseInt(radius as string) || 1500,
-          },
-        },
-      },
+      requestBody,
       {
         headers: {
           'Content-Type': 'application/json',
