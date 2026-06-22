@@ -22,6 +22,7 @@
   },
   "homepage": "https://github.com/teguhstwn/cari-makan-api#readme",
   "dependencies": {
+    "@google/genai": "^2.9.0",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "axios": "^1.16.1",
