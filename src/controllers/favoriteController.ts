@@ -152,3 +152,44 @@ export const getFavorites = async (req: Request, res: Response) => {
     return errorResponse(res, 'Gagal mengambil daftar favorit', 500, error);
   }
 };
+
+export const deleteFavorite = async (req: Request, res: Response) => {
+  try {
+    const user_id = req.user?.id;
+    if (!user_id) {
+      return errorResponse(res, 'Unauthorized: User ID tidak ditemukan', 401);
+    }
+
+    const { id } = req.params;
+    if (!id || typeof id !== 'string') {
+      return errorResponse(res, 'Gagal menghapus merchant dari daftar favorit', 400);
+    }
+    const favId = parseInt(id, 10);
+
+    if (isNaN(favId)) {
+      return errorResponse(res, 'Gagal menghapus merchant dari daftar favorit', 400);
+    }
+
+    // Cek kepemilikan dan keberadaan data
+    const existingFavorite = await prisma.favorite.findUnique({
+      where: {
+        id: favId,
+      },
+    });
+
+    if (!existingFavorite || existingFavorite.user_id !== user_id) {
+      return errorResponse(res, 'Gagal menghapus merchant dari daftar favorit', 404);
+    }
+
+    // Hapus data favorit
+    await prisma.favorite.delete({
+      where: {
+        id: favId,
+      },
+    });
+
+    return successResponse(res, 'Berhasil menghapus merchant dari daftar favorit');
+  } catch (error: any) {
+    return errorResponse(res, 'Gagal menghapus merchant dari daftar favorit', 500, error);
+  }
+};
